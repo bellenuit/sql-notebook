@@ -10,7 +10,7 @@ function exportCSV(columns, values) {
 				line.push(field);
 			} else {
 			    if (field) {
-					line.push('"' + field.replace('"','""') + '"');
+					line.push('"' + field.replaceAll('"','""') + '"');
 				} else {
 					line.push('');
 				}
@@ -991,6 +991,23 @@ runner.sql = function(id, down = false) {
 	});
 }
 
+function detectSeparator(str) {
+	// autodetect separator
+	var comma = " ";
+	if (str.substr(0,80).indexOf(",") > -1) comma = ",";
+	if (str.substr(0,80).indexOf(";") > -1) comma = ";";
+	if (str.substr(0,80).indexOf("\t") > -1) comma = "\t";
+	
+	// special case: 
+	// if  the column count is only 1, there is no column separator, we should not use space
+	// we need to inspect the first row
+	if (comma == " ") {
+		let firstline  = str.split("\n").shift();
+		if (firstline.indexOf(" ") < 0) comma = ",";
+	}
+	return comma;
+}
+
 // https://stackoverflow.com/questions/1293147/how-to-parse-csv-data
 // a proper state machine would be better
 function*  parseCSV(str2) {
@@ -998,14 +1015,11 @@ function*  parseCSV(str2) {
     let quote = false;  // 'true' means we're inside a quoted field
 	var hadquote = false;  // when quoted, do not trim
     var row, col;
+    
+    const comma = detectSeparator(str2);	
 
-	// autodetect separator
-	var comma = ",";
 	const str = str2.trim();
-	if (str.substr(0,80).indexOf(";") > -1) comma = ";";
-	if (str.substr(0,80).indexOf("\t") > -1) comma = "\t";
-	
-	
+
 	
     // Iterate over each character, keep track of current row and column (of the returned array)
     for (row = 0, col = 0, c = 0; c < str.length; c++) {
@@ -1054,7 +1068,7 @@ function*  parseCSV(str2) {
 		 // result.push(s);
 		 yield s;
 	 }
-	 
+	 console.log(header)
 	 
     // return result;
 }
@@ -1210,7 +1224,7 @@ runner.data = function(id, down = false, diskdata = null) {
 		return;
 	}
 	
-	const headerline = lines.shift();
+	const headerline = lines.shift().trim();
 	
 	if (!headerline) {
 		output.innerHTML = '<span class="error">Error: missing column names</span>';
@@ -1219,10 +1233,9 @@ runner.data = function(id, down = false, diskdata = null) {
 	}
 		
 	
-	var comma = ",";
-	console.log("headerline: " +headerline);
-	if (headerline.substr(0,80).indexOf(";") > -1) comma = ";";
-	if (headerline.substr(0,80).indexOf("\t") > -1) comma = "\t";
+	const comma = detectSeparator(headerline);	
+	
+	
 	const cleanheader = headerline.split(comma).map( (s) => cleanName(s) ).join(comma);
 	lines.unshift(cleanheader);
 	//const data = diskdata ? diskdata : (lines.join("\n"));
@@ -1344,25 +1357,23 @@ runner.data = function(id, down = false, diskdata = null) {
 	try {
 
 		alasql('DROP TABLE IF EXISTS '+tablename+'; CREATE TABLE ' + tablename + "(" + cleanheader.split(comma).join(", ") + ")"); 
+		elemlist = [];
 		for(let elem of list){
 			// clean data type- after space
 			const elem2 = {};
 			for(let key in elem) {
 				const key2 = key.replace(/\s.*/,"");
 				const datatype = key.replace(/.*\s/,"");
-				console.log(elem[key]);
-				console.log(parseNumber(elem[key]));
 				if (datatype == "number")
 					elem2[key2] = parseNumber(elem[key]);
 				else
 					elem2[key2] = elem[key] ?? "";
-				console.log(elem2[key2]);
 			}
-			// console.log(elem2);
-			console.log(elem2);
-			alasql("INSERT INTO "+tablename+" VALUES ?", [elem2]);
+			elemlist.push(elem2);
 			if (Math.random() / list.length > 0.1) { output.innerHTML += "."; output.outerHTML = output.outerHTML; }
 		}
+		console.log(elemlist);
+		alasql.tables[tablename].data = elemlist; // dramatically improves reading soeet
 	}
 	catch(reason){
 		console.log(reason);
@@ -1630,6 +1641,7 @@ setWiki = function(id) {
     cell.className = cell.getAttribute("type");   
 	if (oldClass.indexOf("edit") > -1) cell.classList.add("edit");
     if (oldClass.indexOf("menu") > -1) cell.classList.add("menu");
+    if (oldClass.indexOf("cell") > -1) cell.classList.add("cell");
     cellRun(id);
 	syncProject();
 }
@@ -1643,6 +1655,7 @@ setSQL = function (id){
     cell.className = cell.getAttribute("type");   
 	if (oldClass.indexOf("edit") > -1) cell.classList.add("edit");
     if (oldClass.indexOf("menu") > -1) cell.classList.add("menu");
+    if (oldClass.indexOf("cell") > -1) cell.classList.add("cell");
 	output.innerHTML = "";
 	syncProject();
 }
@@ -1658,6 +1671,7 @@ setData = function(id) {
     cell.className = cell.getAttribute("type");   
 	if (oldClass.indexOf("edit") > -1) cell.classList.add("edit");
     if (oldClass.indexOf("menu") > -1) cell.classList.add("menu");
+    if (oldClass.indexOf("cell") > -1) cell.classList.add("cell");
 	output.innerHTML = "";
 	syncProject();
 }
@@ -1671,6 +1685,7 @@ setJS = function (id) {
     cell.className = cell.getAttribute("type");   
 	if (oldClass.indexOf("edit") > -1) cell.classList.add("edit");
     if (oldClass.indexOf("menu") > -1) cell.classList.add("menu");
+    if (oldClass.indexOf("cell") > -1) cell.classList.add("cell");
 	output.innerHTML = ""; 
 	syncProject();
 }
@@ -1683,6 +1698,7 @@ setPS = function (id) {
     cell.className = cell.getAttribute("type");   
 	if (oldClass.indexOf("edit") > -1) cell.classList.add("edit");
     if (oldClass.indexOf("menu") > -1) cell.classList.add("menu");
+    if (oldClass.indexOf("cell") > -1) cell.classList.add("cell");
 	output.innerHTML = "";
 	var timer = setInterval( function() {
 		const source = document.getElementById('source'+id);

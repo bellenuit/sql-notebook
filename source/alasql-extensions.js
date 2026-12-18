@@ -1,37 +1,3 @@
-alasql.fn.gaussian = function(mean = 0, stdev = 1) {
-	const u = 1 - Math.random();
-	const v = Math.random();
-	const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-	return z * stdev + mean;
-}
-
-alasql.fn.findinset = function() {
-	const val = arguments[0];
-	const list = [];
-	for (let i = 1; i < arguments.length; i++) list.push(arguments[i]);
-	const v = list.indexOf(val);
-	if (v == -1) return list.length;
-	return v;
-}
-
-
-alasql.fn.ln = function(x) { return Math.log(x); }
-
-alasql.fn.log2 = function(x) { return Math.log2(x); }
-
-alasql.fn.log10 = function(x) { return Math.log10(x); }
-
-alasql.fn.numberformat = function(r, d = 0, s=" ", p="") {
-	
-    if (d < 0) { console.log("minus " + d)
-	    let divider = Math.pow(10,-d);
-	    r = Math.round( r / divider ) * divider;
-	    d = 0;
-    }
-    const x = new Intl.NumberFormat('en-US',{minimumFractionDigits: d, maximumFractionDigits: d}).format(r).replaceAll(",",s)+p;
-    return String(x);
-};
-
 alasql.aggr.stdev = function(value, accumulator, stage) {
 	if (stage == 1) {
 		const acc = [];
@@ -52,6 +18,64 @@ alasql.aggr.stdev = function(value, accumulator, stage) {
 		return Math.sqrt(variance);
 	}
 }
+
+alasql.fn.bernoulli = function (n, k, p) {
+   return alasql.fn.binominal(n,k) * Math.pow(p,k) * Math.pow(1-p,n-k)
+}
+
+alasql.fn.bernoullirange = function(n,k1,k2,p) {
+   var result = 0;
+   for (i = Math.round(k1); i<= Math.round(k2); i++ ) {
+       result += alasql.fn.bernoulli(n,i,p);
+   }
+   return result;
+}
+
+
+alasql.fn.binominal = function (n,k) {
+  var result = 1;
+  for(let i = 1; i <= k; i++) {
+      result *= (n-i+1) / i
+  }
+  return result;
+}
+
+alasql.fn.findinset = function() {
+	const val = arguments[0];
+	const list = [];
+	for (let i = 1; i < arguments.length; i++) list.push(arguments[i]);
+	const v = list.indexOf(val);
+	if (v == -1) return list.length;
+	return v;
+}
+
+
+alasql.fn.gaussian = function(mean = 0, stdev = 1) {
+	const u = 1 - Math.random();
+	const v = Math.random();
+	const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+	return z * stdev + mean;
+}
+
+
+alasql.fn.ln = function(x) { return Math.log(x); }
+
+alasql.fn.log2 = function(x) { return Math.log2(x); }
+
+alasql.fn.log10 = function(x) { return Math.log10(x); }
+
+alasql.fn.numberformat = function(r, d = 0, s=" ", p="") {
+	
+    if (d < 0) { console.log("minus " + d)
+	    let divider = Math.pow(10,-d);
+	    r = Math.round( r / divider ) * divider;
+	    d = 0;
+    }
+    const x = new Intl.NumberFormat('en-US',{minimumFractionDigits: d, maximumFractionDigits: d}).format(r).replaceAll(",",s)+p;
+    return String(x);
+};
+
+
 
 alasql.into.DESERIALIZE = function (filename="", opts, data, columns, cb) { 
 	    
